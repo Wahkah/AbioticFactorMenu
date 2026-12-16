@@ -2,6 +2,16 @@
 
 A standalone mod menu for Abiotic Factor. No other mods needed.
 
+## Two downloads
+
+| Download | What you get |
+|---|---|
+| `AbioticMenyoo-x.x.x.zip` | The full menu: cheats, spawners, teleports and all the graphics options |
+| `AbioticMenyoo-Graphics-x.x.x.zip` | Only the graphics options: Potato Mode, quality, upscaling and frame generation. No cheats are in it |
+
+Install one or the other, not both. To switch, extract the other zip over it; your settings are kept.
+Both are on the [latest release](https://github.com/Wahkah/AbioticFactorMenu/releases/latest) page.
+
 > **Please don't reupload this, or copy it into another menu.** Share the link to this page
 > instead, so people always get the latest safe version. This is not open source; see
 > [the licence](LICENSE.txt).
@@ -34,11 +44,14 @@ A standalone mod menu for Abiotic Factor. No other mods needed.
 <td align="center"><img src="screenshots/frame-generation.png" width="260" alt="Frame generation"><br>Frame generation</td>
 <td align="center"><img src="screenshots/advanced-graphics.png" width="260" alt="Advanced graphics"><br>Advanced graphics</td>
 </tr>
+<tr valign="top">
+<td align="center"><img src="screenshots/graphics-edition.png" width="260" alt="The graphics-only edition"><br>The graphics-only edition</td>
+</tr>
 </table>
 
 ## Install
 
-Download the zip from the [latest release](https://github.com/Wahkah/AbioticFactorMenu/releases/latest)
+Download one of the two zips from the [latest release](https://github.com/Wahkah/AbioticFactorMenu/releases/latest)
 and extract everything in it into:
 
     ...\steamapps\common\AbioticFactor\AbioticFactor\Binaries\Win64\
@@ -74,14 +87,14 @@ Everything in the menu, including which cheats are on, saves by itself to
 `AbioticMenyoo\settings.ini` and comes back next time. No Clip and Game Speed always start off.
 **Settings > Reset Everything To Default** puts it all back.
 
-**Skip Intro & Title** (on by default) goes straight to the main menu: no logo video, no
+**Skip Intro & Title** (on by default in the full menu, off in the graphics-only edition) goes straight to the main menu: no logo video, no
 "press anything" screen.
 
 Saved teleport spots are in `AbioticMenyoo\spots.txt`.
 
 ## Graphics
 
-**Settings > Graphics** has the game's own video settings plus extra ones. Changes made here show
+**Settings > Graphics** (the first page in the graphics-only edition) has the game's own video settings plus extra ones. Changes made here show
 up on the game's Video page, and the other way round.
 
 - **Potato Mode** turns everything down for the most FPS. Turning it off puts back what you had.
