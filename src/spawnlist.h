@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Wahkah. All rights reserved. See LICENSE.txt.
+//
 // Spawnable creatures and vehicles.
 #pragma once
 struct SpawnEntry { const char *cat, *name, *path; };

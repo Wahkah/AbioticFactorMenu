@@ -1,5 +1,6 @@
+// Copyright (c) 2026 Wahkah. All rights reserved. See LICENSE.txt.
 #include "features.h"
-#include "menu.h"
+#include "ui.h"
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -33,7 +34,7 @@ UObject* Me() {
 }
 static bool Run(UObject* o, const char* fn) { Call c(o, fn); return c.run(); }
 bool Host() { UObject* m = Me(); if (!m) return false; Call c(m, "HasAuthority"); c.run(); return c.p.on("ReturnValue"); }
-static bool NeedHost() { if (Host()) return true; Menu::Notify("Only works when you host the game", false); return false; }
+static bool NeedHost() { if (Host()) return true; ui::toast("Only works when you host the game", false); return false; }
 static Ref Defaults(UObject* o) { return o ? Ref(*(UObject**)((uint8_t*)o->cls + 0x110)) : Ref(); }     // UClass::ClassDefaultObject
 static UObject* Move(Ref p) { return p.obj("CharacterMovement"); }
 static Vec Loc(UObject* a) { Call c(a, "K2_GetActorLocation"); c.run(); return c.p.get<Vec>("ReturnValue"); }
@@ -48,7 +49,7 @@ static UObject* DayNight() { UObject* d = Director(); UObject* m = d ? Ref(d).ob
 static bool Focused() { DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid); return pid == GetCurrentProcessId(); }
 
 static std::deque<std::function<void()>> jobs;
-void Abort() { if (!jobs.empty()) { jobs.clear(); Menu::Notify("That stopped early - see AbioticMenyoo\\log.txt", false); } }
+void Abort() { if (!jobs.empty()) { jobs.clear(); ui::toast("That stopped early - see AbioticMenyoo\\log.txt", false); } }
 void Later(std::function<void()> f) { jobs.push_back(std::move(f)); }
 
 // ---------------------------------------------------------------- answering for a Blueprint function
@@ -370,6 +371,8 @@ static void PassTitle(float dt) {
     Call v(press, "IsVisible"); v.run(); if (!v.p.on("ReturnValue")) return;        // still loading
     done = true; Run(m, "FadeOutSplash"); Log("title screen passed");
 }
+static void TravelTick(float dt);
+static void TravelStop();
 void Tick(float dt) {
     UObject* me = Me();
     if (me == nullptr) PassTitle(dt);
@@ -377,12 +380,13 @@ void Tick(float dt) {
     if ((me != nullptr) != inWorld) {
         inWorld = me != nullptr;
         Log(inWorld ? "entered a world" : "left the world");
-        if (!me) { T("noclip").on = T("noclip").was = false; jobs.clear(); }
+        if (!me) { TravelStop(); T("noclip").on = T("noclip").was = false; jobs.clear(); }
     }
     if (!me) return;
+    TravelTick(dt);
     if (!jobs.empty()) {
         for (int i = 0; i < 8 && !jobs.empty(); i++) { auto f = std::move(jobs.front()); jobs.pop_front(); f(); }
-        if (jobs.empty()) Menu::Notify("Done");
+        if (jobs.empty()) ui::toast("Done");
     }
     Ref p(me);
     if (T("noclip").on && Focused()) {       // Space rises, Ctrl sinks
@@ -426,24 +430,78 @@ void TeleportForward(double m) {
     Teleport(o, { v.x + d.x * m * 100, v.y + d.y * m * 100, v.z + d.z * m * 100 + 20 });
 }
 static std::string Level() { UObject* pc = PC(); return pc ? Ref(pc).str("ActiveLevelName") : ""; }
+static void StreamIn(const std::string& level);
 bool Goto(const Spot& s) {
     UObject *pc = PC(), *me = Me(); if (!pc || !me) return false;
     if (!s.level.empty() && Level() != s.level) {       // stream the destination in first
-        Call c(Find("/Script/AbioticFactor.Default__LevelStreamingCustom"), "LoadStreamLevel");
-        if (c.f) { c.ob("WorldContextObject", pc).s("LevelName", s.level).n("bMakeVisibleAfterLoad", 1).n("bShouldBlockOnLoad", 0); c.run(); }
+        StreamIn(s.level);
     }
     bool ok = Teleport(me, s.v);
     if (ok) { Call c(pc, "SetControlRotation"); c.r("NewRotation", Rot{ 0, s.yaw, 0 }); c.run(); }
-    Menu::Notify(ok ? "Teleported to " + s.name : "The game refused that teleport", ok);
+    ui::toast(ok ? "Teleported to " + s.name : "The game refused that teleport", ok);
     return ok;
 }
-const std::vector<Spot> Places = {
-    { "Cafeteria", "Facility_Office1", { -15314, 12532, 128 }, 359 }, { "Manufacturing", "Facility_MFWest", { -10393, 35181, 128 }, 46 },
-    { "Far Garden", "V_Anteverse_A", { 119042, 330694, 2385 }, 109 }, { "Flathill", "V_FOG", { 6275, 337158, 1294 }, 268 },
-    { "Train", "V_Train", { 333744, 12772, 988 }, 90 }, { "Furniture Store", "Vignette_FurnitureWarehouse", { 343302, -119069, 118 }, 90 },
-    { "Mycofields", "V_Anteverse_B", { 324726, 329753, 2162 }, 189 }, { "Night Realm", "V_NIGHT", { 30442, -238074, 5462 }, 84 },
-    { "Royal Range", "V_Winter", { 148300, -89985, 54800 }, 205 }, { "Anteverse 2-C", "V_Anteverse_C", { 35978, -335618, 360 }, 165 },
-    { "Distant Shore", "V_DistantShore", { 331480, -334311, 920 }, 0 } };
+// Areas and their entrance portals come from the game's own level table, so new ones appear by themselves.
+static const char* kPortal = "BP_Teleporter_ParentBP_C";
+const std::vector<Area>& Areas() {
+    static std::vector<Area> v; if (!v.empty()) return v;
+    UObject* t = Load("/Game/Blueprints/DataTables/Environment/DT_Levels.DT_Levels"); UStruct* st = RowStruct(t); if (!st) return v;
+    // sectors of the main map have no entrance of their own; these ones have portals inside
+    static const std::set<std::string> inside = { "Facility_MFWest", "Facility_MFMines", "Facility_MFMaggot", "Facility_Pens", "Facility_Security", "Facility_Fracture" };
+    std::map<std::string, int> names;
+    for (auto& r : Rows(t)) {
+        Ref d(st, r.data); Area a; a.name = TextToString(d, "SectorName");
+        if (auto* path = (uint8_t*)d.ptr("Level")) a.level = Str(*(FName*)(path + 16));        // TSoftObjectPtr: weak pointer, package, asset
+        FName door = d.name("EntranceTeleporter"); if (!door.none()) a.portal = Str(door);
+        if (a.level.empty() || a.level == "None" || a.level == "V_Dummy" || (a.portal.empty() && !inside.count(a.level))) continue;
+        if (a.name.empty()) a.name = Str(r.name);
+        a.row = Str(r.name); names[a.name]++; v.push_back(a);
+    }
+    for (auto& a : v) if (names[a.name] > 1) a.name += " (" + a.row + ")";
+    std::sort(v.begin(), v.end(), [](const Area& a, const Area& b) { return a.name < b.name; });
+    Log("area list: %d areas", (int)v.size());
+    return v;
+}
+static struct { bool on = false, landed = false; Area to; Vec at; float waited = 0, next = 0; } trip;
+static void StreamIn(const std::string& level) {
+    Call c(Find("/Script/AbioticFactor.Default__LevelStreamingCustom"), "LoadStreamLevel");
+    c.ob("WorldContextObject", PC()).s("LevelName", level).n("bMakeVisibleAfterLoad", 1).n("bShouldBlockOnLoad", 0); c.run();
+}
+static UObject* Arrival(const Area& a) {
+    for (UObject* o : AllOf(kPortal)) {
+        if (!a.portal.empty()) { if (Ref(o).name("MyTeleporterID") == Name(a.portal.c_str())) return o; }
+        else if (o->outer && o->outer->outer && Str(o->outer->outer->name) == a.level) return o;       // actor > level > map
+    }
+    return nullptr;
+}
+void TravelTo(const Area& a) {
+    if (!Me()) return;
+    trip.on = true; trip.landed = false; trip.to = a; trip.waited = trip.next = 0;
+    if (Level() != a.level) StreamIn(a.level);
+    ui::toast("Opening " + a.name + "...");
+}
+static void TravelStop() { trip.on = false; }
+static void TravelTick(float dt) {          // waits for the area to load, then steps out of its portal
+    if (!trip.on) return;
+    trip.waited += dt; if (trip.waited < trip.next) return; trip.next = trip.waited + 0.5f;
+    if (trip.landed) {                      // the game takes you back out of places you are not allowed into
+        trip.on = false;
+        if (Dist(Loc(Me()), trip.at) > 5000) ui::toast("The game sent you back: " + trip.to.name + " may need a DLC", false);
+        else ui::toast("Teleported to " + trip.to.name);
+        return;
+    }
+    UObject* door = Arrival(trip.to); UObject* out = door ? Ref(door).obj("ExitPoint") : nullptr;
+    if (out) {
+        Call c(out, "K2_GetComponentLocation"); c.run(); Vec v = c.p.get<Vec>("ReturnValue"); v.z += 20;
+        const bool placed = fabs(v.x) > 1 || fabs(v.y) > 1;      // at the origin until its area is in position
+        Call r(out, "K2_GetComponentRotation"); r.run(); const double yaw = r.p.get<Rot>("ReturnValue").yaw;
+        if (placed && Teleport(Me(), v)) {
+            Call f(PC(), "SetControlRotation"); f.r("NewRotation", Rot{ 0, yaw, 0 }); f.run();
+            trip.landed = true; trip.at = v; trip.next = trip.waited + 1.5f; return;
+        }
+    }
+    if (trip.waited > 20) { trip.on = false; ui::toast("Could not reach " + trip.to.name, false); }
+}
 std::vector<Spot>& Spots() {
     static std::vector<Spot> s; static bool loaded = false;
     if (!loaded) {
@@ -455,7 +513,7 @@ std::vector<Spot>& Spots() {
     }
     return s;
 }
-void StoreSpots() {
+static void StoreSpots() {
     std::ofstream f(g_dir + L"\\spots.txt");
     for (auto& s : Spots()) f << s.name << '|' << s.level << '|' << (long long)s.v.x << ' ' << (long long)s.v.y << ' ' << (long long)s.v.z << ' ' << s.yaw << "\n";
 }
@@ -465,6 +523,10 @@ bool SaveSpot() {
     for (auto& e : s) if (!e.name.compare(0, 5, "Spot ")) n = (std::max)(n, atoi(e.name.c_str() + 5) + 1);
     s.push_back({ "Spot " + std::to_string(n), Level(), v, View().yaw }); StoreSpots();
     return true;
+}
+
+void DeleteSpot(const std::string& name) {
+    auto& s = Spots(); s.erase(std::remove_if(s.begin(), s.end(), [&](const Spot& p) { return p.name == name; }), s.end()); StoreSpots();
 }
 
 // ---------------------------------------------------------------- items
@@ -548,7 +610,7 @@ void UnlockRecipes() {
             memcpy(dst, r.base, r.st->size); c.run();
         });
     }
-    Menu::Notify("Unlocking " + std::to_string(n) + " recipes...");
+    ui::toast("Unlocking " + std::to_string(n) + " recipes...");
 }
 void UnlockJournal() {
     int n = 0;
@@ -556,7 +618,7 @@ void UnlockJournal() {
         FName row = r.name; n++;
         Later([row] { for (int k = 0; k < 4; k++) { Call c(Prog(Me()), "Request_UnlockCompendiumSection"); c.nm("CompendiumRow", row).n("UnlockType", k); c.run(); } });
     }
-    Menu::Notify("Unlocking " + std::to_string(n) + " journal entries...");
+    ui::toast("Unlocking " + std::to_string(n) + " journal entries...");
 }
 void GrowPlants() {
     if (!NeedHost()) return;
@@ -566,18 +628,18 @@ void GrowPlants() {
         Call a(o, "SetCurrentGrowthProgress"); a.n("NewProgress", Ref(o).num("PlantGrowthStageMax")); a.run();
         Call b(o, "SetCurrentGrowthStage"); b.n("NewGrowthStage", 4).n("SkipSave", 0); b.run(); n++;
     }
-    Menu::Notify(std::to_string(n) + " plants grown", n > 0);
+    ui::toast(std::to_string(n) + " plants grown", n > 0);
 }
 
 // ---------------------------------------------------------------- world
 void SetTime(int h) {
     if (!NeedHost()) return;
-    UObject* d = DayNight(); if (!d) { Menu::Notify("No day/night clock here", false); return; }
+    UObject* d = DayNight(); if (!d) { ui::toast("No day/night clock here", false); return; }
     Ref r(d); double t = h * 3600.0 + 10;
     r.set("CurrentTimeInSeconds", t); Run(d, "OnRep_CurrentTimeInSeconds");
     bool day = t < r.num("NightfallStartHour") * 3600 && t >= r.num("MorningStartHour") * 3600;
     if (r.on("IsNight") == day) { r.set("IsNight", !day); Run(d, "OnRep_IsNight"); }
-    Menu::Notify("Time set to " + std::to_string(h) + ":00");
+    ui::toast("Time set to " + std::to_string(h) + ":00");
 }
 void Weather(const char* row) {
     if (!NeedHost()) return;
@@ -586,14 +648,14 @@ void Weather(const char* row) {
     Ref h = c.p.sub("EventRow");
     if (h.has("DataTable")) h.setObj("DataTable", Load("/Game/Blueprints/DataTables/DT_WeatherEvents.DT_WeatherEvents"));
     h.setName("RowName", *row ? Name(row) : FName{}); c.run();
-    Menu::Notify(*row ? std::string("Weather: ") + row : "Weather cleared");
+    ui::toast(*row ? std::string("Weather: ") + row : "Weather cleared");
 }
 void NextWeather(const char* row) {
     if (!NeedHost()) return;
     UObject* d = DayNight(); if (!d) return;
     Ref(d).set("RequiredDaysBetweenWeather", 0);
     Ref(d).sub("Weather_RequestByPlayer").setName("RowName", *row ? Name(row) : FName{});
-    Menu::Notify(std::string("Tomorrow's weather: ") + (*row ? row : "clear"));
+    ui::toast(std::string("Tomorrow's weather: ") + (*row ? row : "clear"));
 }
 void KillEnemies(bool loot) {
     if (!NeedHost()) return;
@@ -605,7 +667,7 @@ void KillEnemies(bool loot) {
         if (loot && Valid(o)) Run(o, "DropLoot");
         n++;
     }
-    Menu::Notify(std::to_string(n) + " enemies killed");
+    ui::toast(std::to_string(n) + " enemies killed");
 }
 void RespawnEnemies() {
     if (!NeedHost()) return;
@@ -617,7 +679,7 @@ void RespawnEnemies() {
             Call c(o, "TrySpawnNPCNew"); c.n("IsNight", Ref(o).num("AllowableSpawnHours") == 2).n("ForceSuccessByTrigger", 1).n("CheckOnlyNoSpawn", 0); c.run();
         });
     }
-    Menu::Notify("Waking " + std::to_string(n) + " spawn points...");
+    ui::toast("Waking " + std::to_string(n) + " spawn points...");
 }
 void Vacuum(double m) {
     UObject* me = Me(); if (!me || !NeedHost()) return;
@@ -630,15 +692,15 @@ void Vacuum(double m) {
         memcpy(x, src.base, src.st->size); memcpy(y, cd.base, cd.st->size); c.run();
         if (c.p.on("PickedUpEntireStack")) { Run(o, "K2_DestroyActor"); n++; }
     }
-    Menu::Notify(std::to_string(n) + " items picked up");
+    ui::toast(std::to_string(n) + " items picked up");
 }
 void DestroyDrops() {
     if (!NeedHost()) return;
     int n = 0;
     for (UObject* o : AllOf("Abiotic_Item_Dropped_C")) if (Valid(o) && !Ref(o).on("HasBeenPickedUp")) { Run(o, "K2_DestroyActor"); n++; }
-    Menu::Notify(std::to_string(n) + " dropped items destroyed");
+    ui::toast(std::to_string(n) + " dropped items destroyed");
 }
-void ResetPortals() { if (NeedHost()) { Run(GameInstance(), "ResetVignettes"); Menu::Notify("Portal worlds reset"); } }
+void ResetPortals() { if (NeedHost()) { Run(GameInstance(), "ResetVignettes"); ui::toast("Portal worlds reset"); } }
 void DeleteAimed() {
     UObject *me = Me(), *pc = PC(); if (!me || !pc || !NeedHost()) return;
     UObject* cm = Ref(pc).obj("PlayerCameraManager"); if (!cm) return;
@@ -651,8 +713,8 @@ void DeleteAimed() {
         void* p = h ? b.p.ptr("Hit", h.st->size) : nullptr;
         if (p) { memcpy(p, h.base, h.st->size); b.run(); hit = b.p.obj("HitActor"); }
     }
-    if (!hit || IsA(hit, "Abiotic_PlayerCharacter_C")) { Menu::Notify("Nothing within 10 m of your crosshair", false); return; }
-    std::string n = ClassName(hit); Run(hit, "K2_DestroyActor"); Menu::Notify("Deleted " + n);
+    if (!hit || IsA(hit, "Abiotic_PlayerCharacter_C")) { ui::toast("Nothing within 10 m of your crosshair", false); return; }
+    std::string n = ClassName(hit); Run(hit, "K2_DestroyActor"); ui::toast("Deleted " + n);
 }
 static UObject* EntityDir(bool k) {           // one shares the other's base class, so match the exact name
     for (UObject* o : AllOf("LeyakDirectorComponent_C")) if (ClassName(o) == (k ? "KrasueDirectorComponent_C" : "LeyakDirectorComponent_C")) return o;
@@ -661,35 +723,35 @@ static UObject* EntityDir(bool k) {           // one shares the other's base cla
 void TrapEntity(bool k) {
     if (!NeedHost()) return;
     UObject* dir = EntityDir(k); FName who = Name(k ? "Krasue" : "Leyak"); auto all = AllOf("Deployed_LeyakContainment_C");
-    for (UObject* o : all) if (Ref(o).name("ContainsLeyak") == who) { Menu::Notify("Already contained", false); return; }
+    for (UObject* o : all) if (Ref(o).name("ContainsLeyak") == who) { ui::toast("Already contained", false); return; }
     for (UObject* o : all) {
         Ref r(o); if (!dir || r.on("DeployableDestroyed") || !r.name("ContainsLeyak").none()) continue;
         Call s(o, "ServerUpdateStabilityLevel"); s.n("Value", r.num("MaxStability")).nm("RowName", Name(k ? "food_milk" : "food_greyeb")); s.run();
         Call t(o, "TrapLeyak"); t.nm("LeyakRowName", who); t.run();
         Call i(dir, "SetLeyakContainmentID"); i.s("NewID", r.str("SpawnedAssetID")); i.run();
-        Menu::Notify(std::string(k ? "Krasue" : "Leyak") + " trapped"); return;
+        ui::toast(std::string(k ? "Krasue" : "Leyak") + " trapped"); return;
     }
-    Menu::Notify("Build an empty Containment Unit first", false);
+    ui::toast("Build an empty Containment Unit first", false);
 }
 void FreeEntity(bool k) {
     if (!NeedHost()) return;
     UObject* dir = EntityDir(k); FName who = Name(k ? "Krasue" : "Leyak");
     for (UObject* o : AllOf("Deployed_LeyakContainment_C")) if (dir && Ref(o).name("ContainsLeyak") == who) {
-        Run(o, "Free Leyak"); Call i(dir, "SetLeyakContainmentID"); i.s("NewID", ""); i.run(); Menu::Notify("Released"); return;
+        Run(o, "Free Leyak"); Call i(dir, "SetLeyakContainmentID"); i.s("NewID", ""); i.run(); ui::toast("Released"); return;
     }
-    Menu::Notify("Not contained", false);
+    ui::toast("Not contained", false);
 }
 bool Spawn(const char* path, const std::string& name) {
     UObject* me = Me(); if (!me || !NeedHost()) return false;
     UObject *cls = Load(path), *gs = Find("/Script/Engine.Default__GameplayStatics");
-    if (!cls || !gs) { Menu::Notify("Could not load " + name, false); return false; }
+    if (!cls || !gs) { ui::toast("Could not load " + name, false); return false; }
     Rot v = View(); Vec a = Loc(me), d = Dir(v, true); double h = (v.yaw + 180) * 3.14159265 / 360;      // facing the player
     struct Xf { double q[4], t[4], s[4]; } x{ { 0, 0, sin(h), cos(h) }, { a.x + d.x * 400, a.y + d.y * 400, a.z + 60, 0 }, { 1, 1, 1, 0 } };
     Call b(gs, "BeginDeferredActorSpawnFromClass");
     b.ob("WorldContextObject", me).ob("ActorClass", cls).r("SpawnTransform", x).n("CollisionHandlingOverride", 2); b.run();
-    UObject* act = b.p.obj("ReturnValue"); if (!act) { Menu::Notify("The game refused to spawn " + name, false); return false; }
+    UObject* act = b.p.obj("ReturnValue"); if (!act) { ui::toast("The game refused to spawn " + name, false); return false; }
     Call f(gs, "FinishSpawningActor"); f.ob("Actor", act).r("SpawnTransform", x); f.run();
-    Menu::Notify("Spawned " + name); return true;
+    ui::toast("Spawned " + name); return true;
 }
 
 // ---------------------------------------------------------------- settings file
@@ -699,7 +761,7 @@ static std::vector<std::pair<const char*, double*>> Nums() {
 static std::string saved;                // what the file holds now
 static std::string Serialize() {
     std::ostringstream f;
-    f << "menuX=" << menuPosX << "\nmenuY=" << menuPosY << "\nscale=" << menuScale << "\ncolour=" << titlebox.R << ' ' << titlebox.G << ' ' << titlebox.B << "\nskipIntro=" << skipIntro << "\n";
+    f << "menuX=" << ui::look.x << "\nmenuY=" << ui::look.y << "\nscale=" << ui::look.size << "\ncolour=" << ui::look.accent.r << ' ' << ui::look.accent.g << ' ' << ui::look.accent.b << "\nskipIntro=" << skipIntro << "\n";
     for (auto& n : Nums()) f << n.first << '=' << *n.second << "\n";
     for (auto& t : All()) if (strcmp(t.id, "noclip")) f << "cheat." << t.id << '=' << t.on << "\n";      // never start a session flying through the floor
     return f.str();
@@ -719,18 +781,18 @@ void CheatsOff() {
 }
 void ResetSettings() {
     CheatsOff(); flySpeed = 1200; skipIntro = true;
-    menuPosX = menuPosY = 0.03f; menuScale = 1; titlebox = { 0, 130, 150, 247 };
+    ui::look = ui::Look();
 }
 void LoadSettings() {
     std::ifstream f(g_dir + L"\\settings.ini"); std::string l;
     while (std::getline(f, l)) {
         size_t e = l.find('='); if (e == std::string::npos) continue;
         std::string k = l.substr(0, e), v = l.substr(e + 1); double d = atof(v.c_str());
-        if (k == "menuX") menuPosX = (float)d;
-        else if (k == "menuY") menuPosY = (float)d;
-        else if (k == "scale") { if (d > 0.3) menuScale = (float)d; }
+        if (k == "menuX") ui::look.x = (float)d;
+        else if (k == "menuY") ui::look.y = (float)d;
+        else if (k == "scale") { if (d > 0.3) ui::look.size = (float)d; }
         else if (k == "skipIntro") skipIntro = d != 0;
-        else if (k == "colour") sscanf_s(v.c_str(), "%d %d %d", &titlebox.R, &titlebox.G, &titlebox.B);
+        else if (k == "colour") sscanf_s(v.c_str(), "%d %d %d", &ui::look.accent.r, &ui::look.accent.g, &ui::look.accent.b);
         else if (!k.compare(0, 6, "cheat.")) { for (auto& t : All()) if (k.substr(6) == t.id) t.on = d != 0; }
         else for (auto& n : Nums()) if (k == n.first) *n.second = d;
     }

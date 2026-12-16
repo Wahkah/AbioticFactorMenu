@@ -1,9 +1,11 @@
+// Copyright (c) 2026 Wahkah. All rights reserved. See LICENSE.txt.
+//
 // Loader: this DLL is named dsound.dll and sits next to the game's exe, so Windows
 // loads it with the game. Sound calls are passed on to the real dsound.dll.
 // Then three entries of the game viewport's function table are pointed here:
 // Tick (menu + cheats), PostRender (drawing) and InputKey (hiding menu keys from the game).
 #include "ue.h"
-#include "menu.h"
+#include "pages.h"
 #include "features.h"
 #include <cstdarg>
 #include <cstdio>
@@ -29,7 +31,7 @@ static int Fault(const char* where, EXCEPTION_POINTERS* e) {
     if (e->ExceptionRecord->ExceptionCode == EXCEPTION_STACK_OVERFLOW) return EXCEPTION_CONTINUE_SEARCH;
     uintptr_t at = (uintptr_t)e->ExceptionRecord->ExceptionAddress, game = (uintptr_t)GetModuleHandleW(nullptr); HMODULE me = nullptr;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)&Fault, &me);
-    Log("FAULT in %s: %08x at %p (game+%llx, mod+%llx), submenu %d option %d", where, e->ExceptionRecord->ExceptionCode, (void*)at, (unsigned long long)(at - game), (unsigned long long)(at - (uintptr_t)me), Menu::currentsub, Menu::currentop);
+    Log("FAULT in %s: %08x at %p (game+%llx, mod+%llx), menu: %s", where, e->ExceptionRecord->ExceptionCode, (void*)at, (unsigned long long)(at - game), (unsigned long long)(at - (uintptr_t)me), ui::where().c_str());
     if (faults < 3) {                       // who called it
         CONTEXT c = *e->ContextRecord; std::string t;
         for (int i = 0; i < 16 && c.Rip; i++) {
@@ -45,12 +47,12 @@ static int Fault(const char* where, EXCEPTION_POINTERS* e) {
 }
 static void TickBody(ue::UObject* vp, float dt) {
     static bool first = true;
-    if (first) { first = false; Log("running on the game thread"); feat::LoadSettings(); }
+    if (first) { first = false; Log("running on the game thread"); feat::LoadSettings(); ui::start(homePage); }
     feat::viewport = vp;
 #ifdef MENYOO_TEST
     void TestTick(); TestTick();
 #endif
-    Menu::Tick(); feat::Tick(dt); feat::AutoSave();
+    ui::tick(); feat::Tick(dt); feat::AutoSave();
 }
 static void hkTick(ue::UObject* vp, float dt) {
     oTick(vp, dt);
@@ -60,7 +62,7 @@ static void hkTick(ue::UObject* vp, float dt) {
 static void hkPostRender(ue::UObject* vp, ue::UObject* canvas) {
     oPostRender(vp, canvas);
     if (off) return;
-    __try { Menu::Draw(canvas); } __except (Fault("draw", GetExceptionInformation())) {}
+    __try { ui::paint(canvas); } __except (Fault("draw", GetExceptionInformation())) {}
 }
 static bool Swallow(const void* args) {
     using ue::Name;
@@ -68,8 +70,8 @@ static bool Swallow(const void* args) {
     static const ue::FName open = Name("Multiply"), nav[] = { Name("NumPadZero"), Name("NumPadTwo"), Name("NumPadFour"), Name("NumPadFive"), Name("NumPadSix"), Name("NumPadEight") };
     static const ue::FName mouse[] = { Name("LeftMouseButton"), Name("RightMouseButton"), Name("MiddleMouseButton") };
     if (k == open) return true;
-    if (!Menu::IsOpen()) return false;
-    if (Menu::typing) {                                                     // letters go to the search box, not the game
+    if (!ui::visible()) return false;
+    if (ui::entry.active) {                                                     // letters go to the search box, not the game
         if (*(const int*)((const uint8_t*)args + 0x28) == 1) return false;  // releases still reach the game
         for (auto& m : mouse) if (k == m) return false;
         return true;
@@ -160,7 +162,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, void*) {
     GetModuleFileNameW(h, p, MAX_PATH); g_dir = p; g_dir.resize(g_dir.find_last_of(L'\\')); g_dir += L"\\AbioticMenyoo";
     CreateDirectoryW(g_dir.c_str(), nullptr); DeleteFileW((g_dir + L"\\log.txt").c_str());
     InitializeCriticalSection(&logLock);
-    Log("Abiotic Menyoo 1.0.0");
+    Log("Abiotic Menyoo " VERSION);
     SkipIntro();
     if (HANDLE t = CreateThread(nullptr, 0, Start, nullptr, 0, nullptr)) CloseHandle(t);
     return TRUE;

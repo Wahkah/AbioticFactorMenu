@@ -1,0 +1,23 @@
+Abiotic Menyoo - notices
+
+Copyright (c) 2026 Wahkah. All rights reserved. See LICENSE.txt.
+
+Unofficial
+  This is a fan-made project. It is not made, approved, sponsored or supported by the
+  developer or publisher of Abiotic Factor, by Epic Games, by Valve, or by any other company.
+
+Trademarks
+  Abiotic Factor, Unreal Engine, Steam, Windows and other product names and trademarks belong
+  to their owners. They are used here only to say what this software works with.
+
+Game content
+  No game files are included. You need your own legitimate copy of the game, and you are
+  responsible for following its terms.
+
+Fair play
+  Meant for single player and for private games where everyone has agreed to it. Do not use it
+  to spoil other people's games.
+
+Reporting
+  If you believe something here infringes your rights, please open an issue on the project page
+  with the details so it can be looked at and, if needed, removed.

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Wahkah. All rights reserved. See LICENSE.txt.
+//
 // Access to the game's Unreal Engine runtime.
 #pragma once
 #include <windows.h>

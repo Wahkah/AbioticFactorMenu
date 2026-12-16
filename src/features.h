@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Wahkah. All rights reserved. See LICENSE.txt.
+//
 // Cheat features for Abiotic Factor.
 #pragma once
 #include "ue.h"
@@ -44,10 +46,12 @@ bool TeleportTo(ue::UObject* pawn, ue::UObject* target);
 void TeleportForward(double meters);
 struct Spot { std::string name, level; ue::Vec v; double yaw = 0; };
 bool Goto(const Spot& s);
-extern const std::vector<Spot> Places;
+struct Area { std::string name, level, portal, row; };    // from the game's own level table
+const std::vector<Area>& Areas();
+void TravelTo(const Area& a);
 std::vector<Spot>& Spots();
 bool SaveSpot();
-void StoreSpots();
+void DeleteSpot(const std::string& name);
 
 struct ItemInfo { std::string label, row, key; int cat = 0, stack = 1; };
 const std::vector<std::string>& ItemCats();

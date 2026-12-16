@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Wahkah. All rights reserved. See LICENSE.txt.
 #include "ue.h"
 #include <dbghelp.h>
 #include <unordered_map>

@@ -2,6 +2,9 @@
 
 A standalone mod menu for Abiotic Factor. No other mods needed.
 
+> **Please don't reupload this.** Share the link to this page instead, so people always get the
+> latest safe version. Redistribution is not allowed; see [the licence](LICENSE.txt).
+
 ## Screenshots
 
 <table>
@@ -87,11 +90,17 @@ with a scripted self-test driver (`src\selftest.cpp`).
 |---|---|
 | `src/main.cpp` | Loader, hooks, fault handling |
 | `src/ue.*` | Access to the Unreal Engine runtime |
-| `src/menu.*` | Menu system |
-| `src/submenus.cpp` | The menu pages |
+| `src/ui.*` | Menu system |
+| `src/pages.*` | The menu pages |
 | `src/features.*` | The cheats |
 | `src/spawnlist.h` | Creature and vehicle list |
 
 ## Licence
 
-GPL v3 or later, see `LICENSE.txt`. Menu system copyright (C) 2019 MAFINS.
+Copyright (c) 2026 Wahkah. All rights reserved.
+
+You can use it, read the code and make videos about it. You can't reupload, redistribute, sell or
+publish changed versions without permission. The full terms are in [LICENSE.txt](LICENSE.txt) and
+[NOTICE.txt](NOTICE.txt). Version 1.0.0 was released under the GPL v3 and stays under it.
+
+Unofficial fan project, not connected to the makers of Abiotic Factor.
