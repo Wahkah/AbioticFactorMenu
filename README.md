@@ -51,6 +51,17 @@ Both are on the [latest release](https://github.com/Wahkah/AbioticFactorMenu/rel
 
 ## Install
 
+### The easy way (graphics-only menu)
+
+1. Download **Install-Menyoo-Graphics.bat** from the [latest release](https://github.com/Wahkah/AbioticFactorMenu/releases/latest).
+2. Double-click it. It finds the game, downloads the menu and puts it in.
+3. Start the game and press `*` on the number pad.
+
+If Windows says it protected your PC, click **More info**, then **Run anyway**. To take the menu out again,
+run **Remove-Menyoo-Graphics.bat** from the same page. Turn Potato Mode off first, or the low graphics stay.
+
+### By hand (either menu)
+
 Download one of the two zips from the [latest release](https://github.com/Wahkah/AbioticFactorMenu/releases/latest)
 and extract everything in it into:
 
