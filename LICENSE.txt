@@ -1,5 +1,5 @@
 Abiotic Menyoo Licence
-Version 1, 16 December 2026
+Version 2, 16 December 2026
 
 Copyright (c) 2026 Wahkah. All rights reserved.
 
@@ -10,6 +10,11 @@ Copyright (c) 2026 Wahkah. All rights reserved.
 in whole or in part. "The Official Page" means https://github.com/Wahkah/AbioticFactorMenu
 and its releases. "You" means anyone who downloads, views or uses the Software.
 
+This is not open source. Being able to see or download the Software does not give you
+permission to copy it.
+
+Files made by other companies are not part of the Software. Section 7 covers them.
+
 By downloading or using the Software you accept this licence. If you do not accept it, do
 not use the Software.
 
@@ -19,7 +24,7 @@ not use the Software.
 Free of charge, and for personal, non-commercial purposes only, you may:
 
   a) download the Software from the Official Page and use it;
-  b) read the source code, and change or build it for your own private use;
+  b) read any source code published on the Official Page, to see what the Software does;
   c) keep backup copies for yourself;
   d) link to the Official Page;
   e) publish videos, streams, screenshots and reviews that show the Software in use,
@@ -32,15 +37,19 @@ Without written permission from the copyright holder, you may not:
 
   a) redistribute the Software: no reuploading, mirroring, sharing copies, or including it
      in another mod, mod pack, launcher, installer or website. Share a link instead;
-  b) publish or distribute a changed version, or anything that contains or is built from
-     the Software or a part of it;
-  c) sell, rent or sublicense the Software, or put it behind a payment, paid membership,
+  b) copy, change, port or translate the Software or any part of its code, including its
+     menu system, menu pages and lists, or use it as the base for another menu, mod or tool,
+     whether or not you publish the result;
+  c) decompile, disassemble or otherwise reverse engineer the compiled files, or extract
+     code from them;
+  d) sell, rent or sublicense the Software, or put it behind a payment, paid membership,
      advert link or required donation;
-  d) remove or change copyright, licence or credit notices;
-  e) claim that you made the Software, or suggest that the copyright holder endorses you
+  e) remove, hide or change copyright, licence or credit notices;
+  f) claim that you made the Software, or suggest that the copyright holder endorses you
      or your work.
 
-All rights not expressly granted in section 2 are reserved.
+All rights not expressly granted in section 2 are reserved. Copies that break these terms may
+be reported to the site hosting them and taken down.
 
 
 4. GitHub
@@ -61,35 +70,55 @@ Software, without payment. You keep the copyright in your contribution.
 
 Version 1.0.0 of Abiotic Menyoo was released under the GNU General Public License, version 3.
 That version, and the source code published with it, stay under that licence. This licence
-covers version 1.1.0 and later, which do not contain that version's menu code.
+does not cover it. Version 1.1.0 was released under version 1 of this licence, and this
+version covers 1.2.0 and later. Neither 1.1.0 nor later versions contain 1.0.0's menu code.
+
+This licence protects the Software's own code, files and text. It does not claim the general
+idea or style of an in-game mod menu, which nobody owns.
 
 Game names, trademarks and game content belong to their owners and are not licensed to you
 here. See NOTICE.txt.
 
-Rights that the law gives you and that a licence cannot remove are not affected.
+Rights that the law gives you and that a licence cannot remove are not affected. That
+includes any right to reverse engineer that cannot be excluded.
 
 
-7. No warranty
+7. Files from AMD and NVIDIA
+
+Releases include files made by AMD and NVIDIA, which belong to them and are covered by their
+own licences, in the "licences" folder. They are included only for the Software to use.
+
+  a) You may not reverse engineer, decompile or disassemble these files, change them, or
+     remove their notices.
+  b) You may not take the NVIDIA files out of the Software, pass them on separately or use
+     them with anything else, and they may only be used on systems with NVIDIA GPUs.
+  c) Section 3 does not limit what AMD's or NVIDIA's own licences let you do with their
+     files, and nothing here gives you more rights to them than those licences do.
+  d) AMD and NVIDIA give no warranty and accept no liability to you for these files. They
+     may enforce this section for their own files.
+
+
+8. No warranty
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND
 NON-INFRINGEMENT. It changes how a game behaves while it runs. You use it at your own risk.
 
 
-8. Limit of liability
+9. Limit of liability
 
 TO THE FULLEST EXTENT THE LAW ALLOWS, THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM,
 DAMAGE OR LOSS ARISING FROM THE SOFTWARE OR ITS USE, INCLUDING LOST OR DAMAGED SAVES,
 CRASHES, LOST DATA, AND ACCOUNT OR SERVER BANS.
 
 
-9. Ending
+10. Ending
 
 Your permission to use the Software ends at once if you break this licence. You must then
-delete every copy you have. Sections 3 and 5 to 10 continue to apply.
+delete every copy you have. Sections 3 and 5 to 11 continue to apply.
 
 
-10. General
+11. General
 
 If part of this licence cannot be enforced, the rest still applies. Not acting on a breach
 does not waive the right to act later. Permission to do more than this licence allows must

@@ -1,3 +1,6 @@
 build/
 dist/
 tools/
+src/
+third_party/
+build.bat

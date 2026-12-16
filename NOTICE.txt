@@ -8,10 +8,23 @@ Unofficial
 
 Trademarks
   Abiotic Factor, Unreal Engine, Steam, Windows and other product names and trademarks belong
-  to their owners. They are used here only to say what this software works with.
+  to their owners. They are used here only to say what this software works with or contains.
+
+AMD FSR
+  Frame generation can use AMD FSR(TM), from the AMD FidelityFX(TM) SDK 2.4.0.
+  Copyright (C) Advanced Micro Devices, Inc. File: amd_fidelityfx_framegeneration_dx12.dll
+  Terms: licences\AMD-FidelityFX.txt. AMD, FidelityFX and FSR are trademarks of AMD.
+
+NVIDIA DLSS and NVIDIA Reflex
+  Frame generation can use NVIDIA DLSS Frame Generation and NVIDIA Reflex, through NVIDIA
+  Streamline 2.14.16. This software contains source code provided by NVIDIA Corporation.
+  Copyright (c) NVIDIA CORPORATION. All rights reserved. Files: everything in the dlss folder.
+  Terms: licences\NVIDIA-RTX-SDKs.txt, NVIDIA-Streamline.txt, NVIDIA-Reflex.txt and
+  NVIDIA-Streamline-third-party.txt. NVIDIA, GeForce RTX, DLSS and Reflex are trademarks of
+  NVIDIA Corporation. AMD and NVIDIA have not reviewed, sponsored or endorsed this software.
 
 Game content
-  No game files are included. You need your own legitimate copy of the game, and you are
+  No game files are included in the release. You need your own legitimate copy of the game, and you are
   responsible for following its terms.
 
 Fair play

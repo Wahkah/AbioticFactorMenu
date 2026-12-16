@@ -2,8 +2,9 @@
 
 A standalone mod menu for Abiotic Factor. No other mods needed.
 
-> **Please don't reupload this.** Share the link to this page instead, so people always get the
-> latest safe version. Redistribution is not allowed; see [the licence](LICENSE.txt).
+> **Please don't reupload this, or copy it into another menu.** Share the link to this page
+> instead, so people always get the latest safe version. This is not open source; see
+> [the licence](LICENSE.txt).
 
 ## Screenshots
 
@@ -28,15 +29,21 @@ A standalone mod menu for Abiotic Factor. No other mods needed.
 <td align="center"><img src="screenshots/crafting.png" width="260" alt="Crafting and building"><br>Crafting and building</td>
 <td align="center"><img src="screenshots/settings.png" width="260" alt="Settings, with the purple theme"><br>Settings, with the purple theme</td>
 </tr>
+<tr valign="top">
+<td align="center"><img src="screenshots/graphics.png" width="260" alt="Graphics settings"><br>Graphics settings</td>
+<td align="center"><img src="screenshots/frame-generation.png" width="260" alt="Frame generation"><br>Frame generation</td>
+<td align="center"><img src="screenshots/advanced-graphics.png" width="260" alt="Advanced graphics"><br>Advanced graphics</td>
+</tr>
 </table>
 
 ## Install
 
 Download the zip from the [latest release](https://github.com/Wahkah/AbioticFactorMenu/releases/latest)
-and copy `dsound.dll` into:
+and extract everything in it into:
 
     ...\steamapps\common\AbioticFactor\AbioticFactor\Binaries\Win64\
 
+`dsound.dll` should end up next to the game's `.exe`, with the `AbioticMenyoo` folder beside it.
 Start the game. To uninstall, delete `dsound.dll` and the `AbioticMenyoo` folder next to it.
 
 Don't run it together with other cheat mods; both would fight over the same values.
@@ -72,6 +79,23 @@ Everything in the menu, including which cheats are on, saves by itself to
 
 Saved teleport spots are in `AbioticMenyoo\spots.txt`.
 
+## Graphics
+
+**Settings > Graphics** has the game's own video settings plus extra ones. Changes made here show
+up on the game's Video page, and the other way round.
+
+- **Potato Mode** turns everything down for the most FPS. Turning it off puts back what you had.
+- **Upscaling** and **Advanced** cover render scale, sharpening, shadows, fog, reflections and more.
+- **Frame Generation** adds generated frames between the real ones, so motion looks smoother.
+  It does not make the game respond faster. Pick a type, then restart the game:
+
+| Type | Works on | Frames |
+|---|---|---|
+| AMD FSR | DirectX 12 cards from any brand | 2x |
+| NVIDIA DLSS | GeForce RTX 40 (2x) and RTX 50 (more), with GPU scheduling on in Windows | 2x and up |
+
+It needs TSR or TAA anti aliasing. The page says why if it can't run on your PC.
+
 ## If something goes wrong
 
 `AbioticMenyoo\log.txt` says what happened. If a feature hits an error it is stopped and
@@ -81,26 +105,16 @@ After a big game update the mod may switch itself off until it is updated. The l
 
 Back up your save before using the unlock and skill options; they are permanent.
 
-## Building
-
-Run `build.bat` (Visual Studio 2022 Build Tools with C++). `build.bat test` makes a version
-with a scripted self-test driver (`src\selftest.cpp`).
-
-| File | What it is |
-|---|---|
-| `src/main.cpp` | Loader, hooks, fault handling |
-| `src/ue.*` | Access to the Unreal Engine runtime |
-| `src/ui.*` | Menu system |
-| `src/pages.*` | The menu pages |
-| `src/features.*` | The cheats |
-| `src/spawnlist.h` | Creature and vehicle list |
-
 ## Licence
 
-Copyright (c) 2026 Wahkah. All rights reserved.
+Copyright (c) 2026 Wahkah. All rights reserved. This is not open source.
 
-You can use it, read the code and make videos about it. You can't reupload, redistribute, sell or
-publish changed versions without permission. The full terms are in [LICENSE.txt](LICENSE.txt) and
-[NOTICE.txt](NOTICE.txt). Version 1.0.0 was released under the GPL v3 and stays under it.
+You can use it and make videos about it. Without permission you can't reupload it, sell it, copy
+its code or menu pages, or use it as the base for another menu. The full terms are in
+[LICENSE.txt](LICENSE.txt) and [NOTICE.txt](NOTICE.txt). Version 1.0.0 was released under the
+GPL v3 and stays under it.
 
-Unofficial fan project, not connected to the makers of Abiotic Factor.
+Frame generation uses AMD FSR, and NVIDIA DLSS with NVIDIA Reflex. Those files belong to AMD and
+NVIDIA and come with their own licences.
+
+Unofficial fan project, not connected to the makers of Abiotic Factor, AMD or NVIDIA.
