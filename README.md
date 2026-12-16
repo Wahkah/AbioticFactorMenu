@@ -2,6 +2,31 @@
 
 A standalone mod menu for Abiotic Factor. No other mods needed.
 
+## Screenshots
+
+<table>
+<tr valign="top">
+<td align="center"><img src="screenshots/main-menu.png" width="260" alt="Main menu"><br>Main menu</td>
+<td align="center"><img src="screenshots/player.png" width="260" alt="Player options"><br>Player options</td>
+<td align="center"><img src="screenshots/weapons.png" width="260" alt="Weapons and gear"><br>Weapons and gear</td>
+</tr>
+<tr valign="top">
+<td align="center"><img src="screenshots/item-spawner.png" width="260" alt="Item spawner"><br>Item spawner</td>
+<td align="center"><img src="screenshots/item-list.png" width="260" alt="Item list"><br>Item list</td>
+<td align="center"><img src="screenshots/item-search.png" width="260" alt="Item search"><br>Item search</td>
+</tr>
+<tr valign="top">
+<td align="center"><img src="screenshots/spawner.png" width="260" alt="Creature spawner"><br>Creature spawner</td>
+<td align="center"><img src="screenshots/world.png" width="260" alt="World options"><br>World options</td>
+<td align="center"><img src="screenshots/teleport.png" width="260" alt="Teleport locations"><br>Teleport locations</td>
+</tr>
+<tr valign="top">
+<td align="center"><img src="screenshots/movement.png" width="260" alt="Movement"><br>Movement</td>
+<td align="center"><img src="screenshots/crafting.png" width="260" alt="Crafting and building"><br>Crafting and building</td>
+<td align="center"><img src="screenshots/settings.png" width="260" alt="Settings, with the purple theme"><br>Settings, with the purple theme</td>
+</tr>
+</table>
+
 ## Install
 
 Download the zip from the [latest release](https://github.com/Wahkah/AbioticFactorMenu/releases/latest)
